@@ -1,0 +1,12 @@
+*.db
+*.sqlite*
+*.env
+.env*
+*token*
+*secret*
+*password*
+*.pem
+*.key
+backup/
+data/
+__pycache__/
