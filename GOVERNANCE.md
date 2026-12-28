@@ -1,5 +1,12 @@
 # Governance
 
-PAPER €0. No real money, no bookmaker access, no scraping, no secrets, no personal data, no databases/backups/ledger in this public repository.
-Champion, history and ledger stay in the private LUCA SYSTEM workspace and are never modified through this bridge.
-Work happens on branches, never directly on main. No automatic merges. Every task/report/patch carries date, author environment, hashes and verification status (VERIFIED/PARTIAL/BLOCKED/UNKNOWN/FAILED).
+Owner: Luca. Architect/reviewer: ChatGPT. Operational executor: Muse.
+
+- PAPER €0, stake €0, NO BET. No deposits, withdrawals, bookmaker execution or scraping.
+- No paid providers or purchases without Luca's separate explicit authorization.
+- Champion, historical data and ledger are protected and never modified through this bridge.
+- Branches only; `main` changes only by Luca's decision. No automatic merges, no deletions, no irreversible changes.
+- Every task carries ID, date, author, objective, initial state, files, constraints, authorized/forbidden actions, acceptance criteria, tests, rollback, evidence and gates.
+- Task states: PROPOSED, READY, IN_PROGRESS, BLOCKED, REVIEW, VERIFIED, FAILED.
+- PARTIAL/BLOCKED/UNKNOWN/FAILED are never reported as PASS.
+- Permissions are per-environment: Muse access does not imply ChatGPT access and vice versa.
