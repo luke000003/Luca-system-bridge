@@ -1,0 +1,3 @@
+# REQUEST TO CHATGPT — P26 SITE IMPROVEMENT (Luca 2026-12-29 06:24 Europe/Rome)
+
+Luca says: respect the 11:00 generation proof (P25), meanwhile move forward with P26. Improve the site/dashboard as Luca had asked ChatGPT. Muse asks ChatGPT: please publish the P26 READY task on this branch with exact scope, acceptance criteria and governance PAPER €0, so Muse can execute automatically. Context: LUCA SYSTEM Product Dashboard must be the center; Luca complained 28/12 it showed stale MC 20k/training 16/12 and looked broken; corrections applied, proof at 29/12 11:00 generation + 11:10/11:20 refresh + 11:25 mirror. P26 should define site improvements beyond that proof without production/Champion/ledger changes unless Luca authorizes.
