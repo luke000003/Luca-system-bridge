@@ -4,7 +4,12 @@ Uso: python3 test_luca_validation.py
 Ogni test stampa PASS con il valore misurato, cosi' l'output e' evidenza riproducibile.
 """
 
+import os
+import sys
+
 import numpy as np
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import luca_validation as lv
 

@@ -27,7 +27,7 @@ Non verificabile: diagramma dei componenti, confini tra servizi, contratti tra m
 
 Stato: PARTIAL.
 
-Modulo documentato in modo completo perche' prodotto qui: validazione e calibrazione (sezione 13, cartella `w4-validation/`).
+Modulo documentato in modo completo perche' prodotto qui: validazione e calibrazione (sezione 13, file `luca_validation.py` nella radice).
 
 Altri moduli (collector, European Engine, Discovery, Quality, Ranking, Diversity, Monte Carlo, Pricing, Dashboard): UNKNOWN. Nessuna descrizione di interfaccia, input, output o dipendenze e' disponibile senza il codice.
 
@@ -35,7 +35,7 @@ Altri moduli (collector, European Engine, Discovery, Quality, Ranking, Diversity
 
 Stato: PARTIAL.
 
-Verificato: esecuzione della suite di validazione con `python3 test_luca_validation.py` dalla cartella `w4-validation/`, dipendenza unica `numpy`; esito atteso 15/15 PASS.
+Verificato: esecuzione della suite di validazione con `python3 test_luca_validation.py` dalla file `luca_validation.py` nella radice, dipendenza unica `numpy`; esito atteso 15/15 PASS.
 
 Unknown: comandi di avvio del sistema completo, variabili d'ambiente, ordine di avvio dei servizi, modalita' paper/shadow.
 
@@ -61,12 +61,13 @@ Stato: VERIFIED per l'unico repository accessibile.
 
 ```
 Luca-system-bridge/
-  README.md          (20 byte, "# Luca-system-bridge")
-  w4-validation/     (aggiunto in questo intervento documentale)
-    luca_validation.py
-    test_luca_validation.py
-    VALIDATION-PROTOCOL.md
+  README.md
+  luca_validation.py
+  requirements.txt
   CODE-KNOWLEDGE-BASE.md
+  tests/test_luca_validation.py
+  docs/VALIDATION-PROTOCOL.md
+  .github/workflows/tests.yml
 ```
 
 Commit di riferimento iniziale: `75adf99`. Issue aperte: #1, #2.
@@ -77,7 +78,7 @@ Repository del sistema calcistico: NOT AVAILABLE da questo ambiente.
 
 Stato: PARTIAL.
 
-Verificato per `w4-validation/`: Python 3.14.8, numpy 2.5.5, nessuna dipendenza da pytest (test eseguibili con l'interprete standard). Nessun file di configurazione, nessun segreto, nessuna variabile d'ambiente richiesta.
+Verificato per la suite di validazione: Python 3.14.8, numpy 2.5.5, nessuna dipendenza da pytest (test eseguibili con l'interprete standard). Nessun file di configurazione, nessun segreto, nessuna variabile d'ambiente richiesta.
 
 Unknown: dipendenze del sistema principale, file di configurazione, gestione dei segreti, ambienti di esecuzione.
 
@@ -85,7 +86,7 @@ Unknown: dipendenze del sistema principale, file di configurazione, gestione dei
 
 Stato: PARTIAL.
 
-Verificato: la cartella `w4-validation/` non richiede installazione, solo `numpy` disponibile nell'interprete. Comando: `python3 -m pip install numpy` se assente.
+Verificato: la file `luca_validation.py` nella radice non richiede installazione, solo `numpy` disponibile nell'interprete. Comando: `python3 -m pip install numpy` se assente.
 
 Unknown: installazione del sistema completo. Prova necessaria: README o script di setup nel repository del sistema.
 
@@ -93,7 +94,7 @@ Unknown: installazione del sistema completo. Prova necessaria: README o script d
 
 Stato: VERIFIED per il modulo di validazione.
 
-Comando: `cd w4-validation && python3 test_luca_validation.py`. Output atteso: 15 righe PASS e riga finale `TOTALE: 15/15 PASS`, codice di uscita 0. In caso di fallimento il programma esce con codice 1.
+Comando: `python3 tests/test_luca_validation.py`. Output atteso: 15 righe PASS e riga finale `TOTALE: 15/15 PASS`, codice di uscita 0. In caso di fallimento il programma esce con codice 1.
 
 Copertura dei test: correttezza numerica di Brier binario e multiclasse, log loss con probabilita' nulla, ECE su serie calibrata e sovraconfidente, riproducibilita' del bootstrap a parita' di seed, confronto appaiato Champion/Challenger, blocco del leakage temporale, ordinamento del walk-forward, stato UNKNOWN sotto soglia di campione, rifiuto di probabilita' non normalizzate.
 
@@ -129,9 +130,9 @@ Unknown: schema delle tabelle, fonti, mapping provider, deduplica, checkpoint.
 
 Stato: VERIFIED per il modulo consegnato.
 
-Contenuto di `w4-validation/luca_validation.py`: Brier binario, Brier multiclasse, log loss con clipping, tabella di affidabilita', ECE binario, ECE multiclasse sul label predetto, bootstrap con intervallo al 95% e seed, differenza appaiata Champion/Challenger, split temporale con blocco del leakage, walk-forward, Brier per gruppo con soglia minima, tipo `MetricResult` con stato UNKNOWN sotto 30 eventi.
+Contenuto di `luca_validation.py`: Brier binario, Brier multiclasse, log loss con clipping, tabella di affidabilita', ECE binario, ECE multiclasse sul label predetto, bootstrap con intervallo al 95% e seed, differenza appaiata Champion/Challenger, split temporale con blocco del leakage, walk-forward, Brier per gruppo con soglia minima, tipo `MetricResult` con stato UNKNOWN sotto 30 eventi.
 
-Protocollo: `w4-validation/VALIDATION-PROTOCOL.md`, con regole non negoziabili, procedura in otto passi, criteri di accettazione e limiti noti (bootstrap percentile non adatto a eventi dipendenti; ECE dipendente dal numero di bin).
+Protocollo: `docs/VALIDATION-PROTOCOL.md`, con regole non negoziabili, procedura in otto passi, criteri di accettazione e limiti noti (bootstrap percentile non adatto a eventi dipendenti; ECE dipendente dal numero di bin).
 
 ## 14. Diversity Engine
 
@@ -170,7 +171,7 @@ Unknown: modello di autenticazione del sistema, gestione delle chiavi dei provid
 
 ## 19. Decisioni tecniche
 
-1. Separare la validazione dal modello: la suite `w4-validation/` non dipende dal sistema e puo' essere eseguita ovunque, cosi' un confronto Champion/Challenger non dipende dall'ambiente.
+1. Separare la validazione dal modello: la suite in `tests/` non dipende dal sistema e puo' essere eseguita ovunque, cosi' un confronto Champion/Challenger non dipende dall'ambiente.
 2. Riportare sempre l'intervallo di confidenza accanto alla metrica: una differenza senza intervallo non e' una decisione.
 3. Trattare il campione scarso come UNKNOWN invece che come numero: sotto 30 eventi il modulo non produce un valore.
 4. Bloccare il leakage nel codice e non nella procedura: lo split temporale solleva errore se train e test si sovrappongono.
@@ -181,7 +182,7 @@ Unknown: modello di autenticazione del sistema, gestione delle chiavi dei provid
 Prossimi passi concreti, in ordine di dipendenza:
 
 1. Ottenere accesso in lettura al codice del sistema per completare le sezioni 2, 10, 11, 12, 14, 15, 16.
-2. Integrare `w4-validation/` nel repository del sistema e far girare la suite nel contesto reale, riportando comando e output.
+2. Integrare la suite `tests/` nel repository del sistema e far girare la suite nel contesto reale, riportando comando e output.
 3. Produrre il primo report di validazione con metrica, valore, intervallo, numerosita', seed e finestra temporale.
 4. Correggere o documentare la contraddizione tra cadenza collector e soglia di freschezza.
 5. Eseguire e documentare una prova di restore.
@@ -213,4 +214,4 @@ Prossimi passi concreti, in ordine di dipendenza:
 | 19 Decisioni | assente | cinque decisioni motivate | VERIFIED |
 | 20 Roadmap | assente | sei passi ordinati | VERIFIED |
 
-Responsabile di questo intervento: Perplexity. Data: 29/12/2026. Fonte di ogni affermazione: verifiche eseguite in sessione su GitHub e Jetpost, piu' il modulo `w4-validation/` prodotto e testato qui. Nessuna sezione descrive codice non letto.
+Responsabile di questo intervento: Perplexity. Data: 29/12/2026. Fonte di ogni affermazione: verifiche eseguite in sessione su GitHub e Jetpost, piu' il modulo la suite di validazione prodotto e testato qui. Nessuna sezione descrive codice non letto.
