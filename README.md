@@ -9,8 +9,8 @@ Stato del repository: inizializzato il 29/12/2026. Il codice del sistema calcist
 
 | Percorso | Descrizione | Stato |
 |---|---|---|
-| `luca_validation.py` | Modulo di validazione e calibrazione: Brier binario e multiclasse, log loss, ECE, bootstrap, confronto appaiato, split temporale anti-leakage, walk-forward | VERIFIED, test superati |
-| `tests/test_luca_validation.py` | 15 test eseguibili senza dipendenze oltre numpy | VERIFIED, 15/15 PASS |
+| `luca_validation.py` | Modulo di validazione e calibrazione: Brier binario e multiclasse, log loss, ECE, bootstrap percentile e a blocchi, confronto appaiato, split temporale anti-leakage, walk-forward, differenza minima rilevabile, report con campi obbligatori | VERIFIED, test superati |
+| `tests/test_luca_validation.py` | 26 test eseguibili senza dipendenze oltre numpy | VERIFIED, 26/26 PASS |
 | `docs/VALIDATION-PROTOCOL.md` | Protocollo operativo di validazione, criteri di accettazione, limiti noti | VERIFIED |
 | `CODE-KNOWLEDGE-BASE.md` | Base di conoscenza in 20 sezioni con stato dichiarato e inventario | VERIFIED per le parti con prova |
 | `.github/workflows/tests.yml` | Esecuzione automatica dei test a ogni push | attivo |
@@ -22,7 +22,7 @@ python3 -m pip install -r requirements.txt
 python3 tests/test_luca_validation.py
 ```
 
-Uscita attesa: 15 righe `PASS`, riga finale `TOTALE: 15/15 PASS`, codice di uscita 0. In caso di errore il programma esce con codice 1.
+Uscita attesa: 26 righe `PASS`, riga finale `TOTALE: 26/26 PASS`, codice di uscita 0. In caso di errore il programma esce con codice 1.
 
 ## Uso del modulo di validazione
 
@@ -42,13 +42,24 @@ print(lv.bootstrap_ci(valori, seed=42))
 confronto = lv.paired_difference_ci(perdite_champion, perdite_challenger, seed=42)
 if confronto["significant"]:
     print("differenza significativa:", confronto["better"])
+
+# Partite della stessa giornata sono dipendenti: bootstrap a blocchi
+confronto_blocchi = lv.paired_block_difference_ci(perdite_champion, perdite_challenger, block_size=7, seed=42)
+
+# Quanto deve essere grande un effetto per essere rilevabile su questo campione
+print(lv.minimum_detectable_effect(n=400, sigma=0.25))
+
+# Report con i campi obbligatori del protocollo
+report = lv.validation_report("brier_multiclass", lv.bootstrap_ci(perdite_champion, seed=42),
+                              dataset_id="sf11-20261229", window=("2026-10-01", "2026-12-28"))
+print(lv.report_to_json(report))
 ```
 
 Regola non negoziabile: sotto 30 eventi il modulo restituisce stato `UNKNOWN` invece di un valore. Nessun confronto è valido se Champion e Challenger non sono valutati sugli stessi eventi.
 
 ## Limiti dichiarati
 
-- Il bootstrap percentile assume eventi scambiabili: con dipendenze forti tra partite dello stesso giorno serve un bootstrap a blocchi, non ancora implementato.
+- Il bootstrap percentile assume eventi scambiabili: per serie con dipendenza usare `block_bootstrap_ci` o `paired_block_difference_ci`, che preservano l'ordine dei blocchi.
 - L'ECE dipende dal numero di bin: la convenzione adottata è 10 e va dichiarata nel report.
 - Le metriche non correggono sbilanciamenti di classe.
 

@@ -94,7 +94,7 @@ Unknown: installazione del sistema completo. Prova necessaria: README o script d
 
 Stato: VERIFIED per il modulo di validazione.
 
-Comando: `python3 tests/test_luca_validation.py`. Output atteso: 15 righe PASS e riga finale `TOTALE: 15/15 PASS`, codice di uscita 0. In caso di fallimento il programma esce con codice 1.
+Comando: `python3 tests/test_luca_validation.py`. Output atteso: 26 righe PASS e riga finale `TOTALE: 26/26 PASS`, codice di uscita 0. In caso di fallimento il programma esce con codice 1.
 
 Copertura dei test: correttezza numerica di Brier binario e multiclasse, log loss con probabilita' nulla, ECE su serie calibrata e sovraconfidente, riproducibilita' del bootstrap a parita' di seed, confronto appaiato Champion/Challenger, blocco del leakage temporale, ordinamento del walk-forward, stato UNKNOWN sotto soglia di campione, rifiuto di probabilita' non normalizzate.
 
@@ -132,7 +132,9 @@ Stato: VERIFIED per il modulo consegnato.
 
 Contenuto di `luca_validation.py`: Brier binario, Brier multiclasse, log loss con clipping, tabella di affidabilita', ECE binario, ECE multiclasse sul label predetto, bootstrap con intervallo al 95% e seed, differenza appaiata Champion/Challenger, split temporale con blocco del leakage, walk-forward, Brier per gruppo con soglia minima, tipo `MetricResult` con stato UNKNOWN sotto 30 eventi.
 
-Protocollo: `docs/VALIDATION-PROTOCOL.md`, con regole non negoziabili, procedura in otto passi, criteri di accettazione e limiti noti (bootstrap percentile non adatto a eventi dipendenti; ECE dipendente dal numero di bin).
+Funzioni aggiunte il 29/12/2026: `block_bootstrap_ci` e `paired_block_difference_ci` con bootstrap a blocchi mobili per eventi dipendenti, `minimum_detectable_effect` per la potenza del confronto, `validation_report` e `report_to_json` per i campi obbligatori e il registro delle evidenze.
+
+Protocollo: `docs/VALIDATION-PROTOCOL.md`, con regole non negoziabili, procedura in otto passi, criteri di accettazione e limiti noti (scelta del block size; ECE dipendente dal numero di bin).
 
 ## 14. Diversity Engine
 
