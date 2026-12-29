@@ -17,8 +17,11 @@ Definire un modo unico e riproducibile per misurare la qualita' delle previsioni
 | ECE binario | `expected_calibration_error` | calibrazione per mercato |
 | ECE multiclasse | `ece_multiclass_top_label` | calibrazione del label predetto |
 | Tabella affidabilita' | `reliability_table` | diagnosi per bin |
-| Intervallo bootstrap | `bootstrap_ci` | incertezza su ogni metrica |
-| Confronto appaiato | `paired_difference_ci` | Champion vs Challenger |
+| Intervallo bootstrap | `bootstrap_ci` | incertezza su eventi indipendenti |
+| Intervallo bootstrap a blocchi | `block_bootstrap_ci` | incertezza con dipendenza seriale |
+| Potenza del confronto | `minimum_detectable_effect` | effetto minimo rilevabile su n eventi |
+| Report normalizzato | `validation_report`, `report_to_json` | campi obbligatori e registro delle evidenze |
+| Confronto appaiato | `paired_difference_ci`, `paired_block_difference_ci` | Champion vs Challenger |
 | Split temporale | `temporal_split`, `walk_forward_splits` | anti-leakage |
 | Brier per gruppo | `grouped_brier` | per competizione e per mercato |
 
@@ -52,8 +55,14 @@ Nessuna metrica aggiuntiva e' ammessa in un confronto ufficiale senza dichiararn
 - Un Challenger e' dichiarato migliore solo con intervallo appaiato che esclude lo zero e con n >= 30 nel segmento valutato.
 - Nessun risultato viene pubblicato senza il comando esatto che lo ha prodotto.
 
-## 6. Limiti noti
+## 6. Potenza e report
 
-- Il bootstrap percentile assume eventi scambiabili: con dipendenze forti tra partite dello stesso giorno va usato un bootstrap a blocchi, non ancora implementato.
+Prima di dichiarare un confronto, calcolare `minimum_detectable_effect(n, sigma)`: se l'effetto atteso e' sotto quella soglia, il campione non puo' concludere nulla e il verdetto corretto e' PARTIAL, non VERIFIED.
+
+Ogni risultato si registra con `validation_report`, che rifiuta metriche non ammesse e restituisce i campi obbligatori: metrica, valore, intervallo inferiore e superiore, n, seed, finestra temporale, identificativo dataset, stato. `report_to_json` rifiuta i report incompleti, cosi' un risultato parziale non puo' essere registrato come completo.
+
+## 7. Limiti noti
+
+- Due bootstrap, non uno: `bootstrap_ci` per eventi indipendenti, `block_bootstrap_ci` per serie ordinate con dipendenza. Su serie autocorrelata il secondo produce intervalli piu' larghi, quindi il primo non va usato per partite della stessa giornata.
 - L'ECE dipende dal numero di bin: 10 e' la convenzione adottata, va dichiarata.
 - Le metriche non correggono sbilanciamenti di classe: vanno lette insieme alla distribuzione degli esiti.

@@ -294,3 +294,152 @@ def _check_probs_matrix(P: np.ndarray, y: np.ndarray) -> None:
         raise ValueError("le probabilita' per evento devono sommare 1")
     if y.size and (y.min() < 0 or y.max() >= P.shape[1]):
         raise ValueError("outcome fuori dall'indice delle classi")
+
+
+# --------------------------------- bootstrap a blocchi per eventi dipendenti
+
+def block_bootstrap_ci(
+    values: Sequence[float],
+    block_size: int | None = None,
+    statistic: Callable[[np.ndarray], float] = np.mean,
+    n_boot: int = 2000,
+    level: float = 0.95,
+    seed: int = 20260101,
+) -> dict:
+    """Bootstrap a blocchi mobili per serie ordinate con dipendenza seriale.
+
+    A differenza del bootstrap percentile semplice, ricampiona blocchi contigui:
+    preserva l'ordine e la correlazione tra eventi vicini (stessa giornata,
+    stessa competizione, stessa finestra temporale).
+    """
+    v = np.asarray(values, dtype=float)
+    n = v.size
+    if n == 0:
+        return {"estimate": None, "low": None, "high": None, "n": 0, "seed": seed,
+                "block_size": block_size, "method": "moving_block"}
+    if block_size is None:
+        block_size = max(2, int(round(np.sqrt(n))))
+    if block_size < 1:
+        raise ValueError("block_size deve essere almeno 1")
+    if block_size > n:
+        block_size = n
+    n_blocks = int(np.ceil(n / block_size))
+    rng = np.random.default_rng(seed)
+    stats = np.empty(n_boot)
+    for i in range(n_boot):
+        starts = rng.integers(0, n - block_size + 1, size=n_blocks)
+        sample = np.concatenate([v[s:s + block_size] for s in starts])[:n]
+        stats[i] = statistic(sample)
+    alpha = (1.0 - level) / 2.0
+    return {
+        "estimate": float(statistic(v)),
+        "low": float(np.quantile(stats, alpha)),
+        "high": float(np.quantile(stats, 1.0 - alpha)),
+        "n": int(n),
+        "seed": seed,
+        "level": level,
+        "n_boot": n_boot,
+        "block_size": int(block_size),
+        "method": "moving_block",
+    }
+
+
+def paired_block_difference_ci(
+    per_event_a: Sequence[float],
+    per_event_b: Sequence[float],
+    block_size: int | None = None,
+    n_boot: int = 2000,
+    level: float = 0.95,
+    seed: int = 20260101,
+) -> dict:
+    """Confronto appaiato con bootstrap a blocchi. Differenza = B - A."""
+    a = np.asarray(per_event_a, dtype=float)
+    b = np.asarray(per_event_b, dtype=float)
+    _check_same_len(a, b)
+    out = block_bootstrap_ci(b - a, block_size=block_size, n_boot=n_boot, level=level, seed=seed)
+    out["significant"] = bool(out["low"] is not None and (out["low"] > 0 or out["high"] < 0))
+    out["better"] = "B" if out["estimate"] is not None and out["estimate"] < 0 else "A"
+    return out
+
+
+# ------------------------------------------------ potenza e dimensione campione
+
+def minimum_detectable_effect(
+    n: int,
+    sigma: float,
+    alpha: float = 0.05,
+    power: float = 0.8,
+) -> float | None:
+    """Differenza minima rilevabile su n eventi con deviazione standard sigma.
+
+    Approssimazione normale a due code. Restituisce None se n non e' positivo.
+    Serve a dichiarare in anticipo se un confronto puo' concludere qualcosa.
+    """
+    if n <= 0:
+        return None
+    if sigma <= 0:
+        raise ValueError("sigma deve essere positiva")
+    from statistics import NormalDist
+
+    z_alpha = NormalDist().inv_cdf(1.0 - alpha / 2.0)
+    z_power = NormalDist().inv_cdf(power)
+    return float((z_alpha + z_power) * sigma / np.sqrt(n))
+
+
+# ----------------------------------------------------- report di validazione
+
+REPORT_FIELDS = ("metric", "value", "low", "high", "n", "seed", "window", "dataset_id", "status")
+
+
+def validation_report(
+    metric: str,
+    result: dict,
+    dataset_id: str | None = None,
+    window: tuple[str, str] | None = None,
+    status: str = "UNKNOWN",
+) -> dict:
+    """Costruisce il report con i campi obbligatori del protocollo.
+
+    Nessun campo viene inventato: se un dato manca resta None e lo stato lo dichiara.
+    """
+    if metric not in {"brier_multiclass", "brier_binary", "log_loss", "ece", "paired_difference"}:
+        raise ValueError(f"metrica non ammessa nel report: {metric}")
+    n = result.get("n")
+    low = result.get("low", result.get("estimate"))
+    high = result.get("high", result.get("estimate"))
+    value = result.get("estimate", result.get("value"))
+    if n is None:
+        computed_status = "UNKNOWN"
+    elif n < MIN_SAMPLE_DEFAULT:
+        computed_status = "UNKNOWN"
+    elif low is None or high is None:
+        computed_status = "PARTIAL"
+    else:
+        computed_status = status if status != "UNKNOWN" else "VERIFIED"
+    report = {
+        "metric": metric,
+        "value": value,
+        "low": low,
+        "high": high,
+        "n": n,
+        "seed": result.get("seed"),
+        "window": list(window) if window else None,
+        "dataset_id": dataset_id,
+        "status": computed_status,
+        "block_size": result.get("block_size"),
+        "significant": result.get("significant"),
+    }
+    return {k: report[k] for k in REPORT_FIELDS} | {
+        "block_size": report["block_size"],
+        "significant": report["significant"],
+    }
+
+
+def report_to_json(report: dict) -> str:
+    """Serializza il report in JSON ordinato, pronto per il registro delle evidenze."""
+    import json
+
+    missing = [f for f in REPORT_FIELDS if f not in report]
+    if missing:
+        raise ValueError(f"campi obbligatori mancanti: {missing}")
+    return json.dumps(report, indent=2, sort_keys=True, ensure_ascii=False)
