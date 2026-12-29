@@ -1,0 +1,122 @@
+# P0 — Quota run schedulati, consolidamento cron e RPO backup (29/12/2026)
+
+**Verdict: PARTIAL**
+**Governance: PAPER €0 — nessuna scommessa reale, nessuna spesa, nessun provider a pagamento.**
+**Stato pubblicazione: BOZZA locale, NON pubblicata via broker (evitare race; pubblicazione a cura del coordinatore).**
+
+## 1. Problema
+
+Il 29/12/2026 la quota giornaliera dei run schedulati (limite **200 run/giorno**) è stata esaurita dal carico pianificato pre-consolidamento (**340,1 run/giorno** riportati; il file di rollback arrotonda a «342»). Conseguenza: run saltati, inclusi collector/backup, con degrado di freshness e RPO (RPO ~40 minuti e freshness ~90 minuti stale nella fase critica, valori riportati nel contesto P0).
+
+Evidenza quota residua del giorno, verificata in sola lettura il 29/12/2026 ~21:51 CET via `cron.list`:
+
+- `limit_per_day`: 200
+- `runs_left_now`: **4**
+- `skipped_last_day`: **36**
+- primo run saltato: 29/12/2026 10:58:51 CET; ultimo run saltato: 29/12/2026 12:28:51 CET
+
+La quota del 29/12 era quindi già consumata prima/durante il consolidamento: il beneficio pieno si misura dal reset del giorno successivo. Residui skip possibili fino al reset.
+
+## 2. Decisione e intervento
+
+Consolidamento approvato da Luca il 29/12/2026 (rollback registra approvazione 12:58 CET) e applicato lo stesso giorno:
+
+- **Prima:** 340,1 run/giorno pianificati (quota 200) — valore riportato nel contesto P0.
+- **Dopo (a consolidamento appena applicato):** **155,1 run/giorno** — valore riportato; risparmio aritmetico 185,0 run/giorno, coerente con la somma delle frequenze dei job disabilitati (vedi §3).
+- **Stato attuale verificato** il 29/12/2026 ~21:51 CET via `cron.list`: `scheduled_per_day` **157,1**, `available_per_day` **42,9** sotto la quota 200. Il +2,0 rispetto ai 155,1 post-consolidamento è una variazione successiva/non attribuita in questa bozza (nessuna causa inventata); resta comunque sotto quota con margine 42,9 run/giorno.
+- Job accorpati: **disabilitati, non rimossi** → rollback esatto possibile.
+- Watcher bridge (480s) intatto; EA FC / Instagram / referral intatti; PAPER €0 invariato.
+
+## 3. Inventario before/after e diff
+
+Fonte: `~/workspace/goals/betting-record-and-calibration-system/hidden_files/CRON-CONSOLIDATION-20261229/ROLLBACK.md` + `originals/` (14 definizioni originali) + verifica read-only `cron.list`/`cron.status`/`cron.view` del 29/12/2026 ~21:51 CET.
+
+Integrità originali: `sha256sum -c originals.sha256` → **14/14 OK** (verificato in questa sessione).
+
+### Host consolidati (attivi, verificati)
+
+| Host | Cadenza | Step sequenziali | Ultimo run verificato |
+|---|---|---|---|
+| `phase12-freshness-sync-5m` | 15m (96/giorno) | collector/sync phase12 → odds capture → backup finale (verify a ogni run, restore-drill 1/ora, status) | run 21:36 CET succeeded; run 21:51 CET in corso al momento della verifica; next 22:06 CET |
+| `backup-retention-daily` | 1h (24/giorno) | shadow-logger → challenger → retention → reliability | 21:27 CET succeeded |
+| `canonical-prospective-shadow-6h` | 6h (4/giorno) | canonical → capture → phase28 settlement → V4 paired monitor → BSD scouting | 18:52 CET succeeded |
+| `product-dashboard-mirror-exporter-1125` | daily 11:25 | mirror exporter → joint registry | 11:25 CET succeeded |
+| `luca-product-dashboard-refresh-daily` | daily 11:20 | refresh dashboard prodotto (mantenuto; sostituisce il refresh 11:10) | 11:20 CET succeeded |
+
+Dettaglio host 15m verificato da `cron.view`: timeout 1500s, timezone Europe/Rome, step in ordine con proseguimento in caso di errore di uno step (backup tentato sempre), `odds_backup.py backup --wait-lock-seconds 30 --reason periodic-15m && verify`, restore-drill solo se minuti locali <15 all'inizio dello step backup, poi `status`. RPO target dichiarato nel job: max 20 minuti.
+
+### Job disabilitati (non rimossi, verificati `enabled=false` in `cron.list`)
+
+| Job disabilitato | Cadenza originale | Run/giorno risparmiati | Assorbito da |
+|---|---|---|---|
+| `odds-ledger-backup-15m` | 15m | 96 | host 15m |
+| `shadow-logger-hourly` | 1h | 24 | host 1h |
+| `challenger-shadow-hourly` | 1h | 24 | host 1h |
+| `reliability-monitoring-hourly` | 1h | 24 | host 1h |
+| `match-simulation-prospective-capture-6h` | 6h | 4 | host 6h |
+| `match-simulation-phase28-settlement-watch-6h` | 6h | 4 | host 6h |
+| `match-simulation-v4-paired-monitor-6h` | 6h | 4 | host 6h |
+| `bsd-scouting-shadow-14d` | 6h | 4 | host 6h |
+| `product-joint-registry-daily` | daily 11:35 | 1 | host 11:25 |
+| `luca-product-dashboard-refresh-1110` | daily 11:10 | 0 (space-action, non conteggiato in quota secondo rollback) | refresh 11:20 mantenuto |
+
+Totale risparmio conteggiato: 96+24+24+24+4+4+4+4+1 = **185 run/giorno**. 340,1 − 185 = **155,1**, coerente con il valore post-consolidamento riportato.
+
+Nota discrepanza minore: `ROLLBACK.md` scrive «342 -> 155» (arrotondamento/approssimazione), mentre il contesto P0 riporta 340,1 → 155,1. Questa bozza usa 340,1/155,1 come valori riportati e 157,1 come valore attuale verificato.
+
+## 4. Verifica reale post-consolidamento (riportata nel contesto P0)
+
+- Phase12 freshness: **66/66 competizioni fresh**.
+- Odds capture: **EMPTY_EXPECTED** (nessuna finestra T-90/T-15/CLOSING dovuta in quel ciclo; non è un errore).
+- Backup `odds-backup-5ef144232b65fc65938d8796`: **VERIFIED_PUBLISHED**, cutoff 13:00:26 CET, **RPO status 308s**, verify PASS, restore-drill PASS.
+
+### Riscontro indipendente in questa sessione (read-only)
+
+Catena evidenze `~/workspace/scommesse-luca/data/backup-chain-evidence.jsonl`, record per `odds-backup-5ef144232b65fc65938d8796` (4 record):
+
+- backup VERIFIED_PUBLISHED: 12:00:27→12:04:19 UTC (13:00:27→13:04:19 CET), durata **232,5s** — coerente con cutoff 13:00:26 CET riportato.
+- verify PASS: durata 13,6s.
+- restore-drill PASS: durata 58,1s.
+- status VERIFIED_PUBLISHED: durata 3,6s.
+
+La directory di quel backup non è più presente in `backup/odds-archive/` al momento della verifica (rotazione/retention successiva); resta la catena evidenze. Il valore RPO 308s resta **riportato** (output `status` di quel ciclo), non ricalcolato in questa sessione.
+
+### Stato backup più recente verificato
+
+Ultimo ciclo completo nella catena evidenze al momento della verifica (29/12/2026 sera):
+
+- Backup `odds-backup-53541d0f8963731703724af0`: VERIFIED_PUBLISHED 20:41:25→20:45:05 UTC (21:41:25→21:45:05 CET), durata **220,1s**, manifest SHA256 `1afbf3caf11f72b4d6ac84f818a9da18f8c6efe5b2aa392e841e0ed3b8993b0b`.
+- Verify PASS (16,2s, problems []), status VERIFIED_PUBLISHED.
+- Host 15m: run 20:51, 21:06, 21:21, 21:36 CET tutti `succeeded`; run 21:51 CET in corso durante la verifica (nessun intervento, nessuna race indotta da questa bozza).
+
+## 5. Limiti e rischi residui (perché PARTIAL, non PASS)
+
+1. **Quota 29/12 già consumata**: a ~21:51 CET restavano 4 run e 36 run erano stati saltati nelle ultime 24h (10:58–12:28 CET). Il consolidamento non recupera retroattivamente i run persi; la prova piena è un giorno intero post-reset senza skip attribuibili a quota.
+2. **Durata backup >60s**: target architetturale <60s NON raggiunto — backup completo ~220–233s nei cicli verificati (232,5s alle 13:00 CET; 220,1s alle 21:41 CET). Gap noto e dichiarato; nel job consolidato la durata ≥60s da sola non genera alert. Resta un limite strutturale (backup completo, non incrementale promosso).
+3. **RPO**: 308s riportati al ciclo delle 13:00 CET, entro il target 20 minuti; ma è un singolo ciclo riportato + cicli serali succeeded. Non è ancora una serie storica RPO certificata su più giorni.
+4. **Deriva carico**: pianificato attuale 157,1 vs 155,1 post-consolidamento (+2,0 non attribuito qui). Margine 42,9/giorno resta adeguato, ma nuovi job vanno conteggiati contro quota prima dell'attivazione.
+5. **Accoppiamento sequenziale**: negli host, uno step lento consuma il budget degli step successivi (mitigazione: proseguimento dopo errore, backup sempre tentato, timeout host 15m 1500s). Un guasto dell'host blocca più funzioni insieme rispetto ai job separati.
+6. **Off-site backup**: resta BLOCKED senza servizio/spesa autorizzata (invariato da questo intervento); backup same-volume.
+7. Nessuna claim su pricing/EV/CLV/ROI: questo report riguarda solo quota schedulazione, freshness operativa e RPO backup. PAPER €0, NO BET invariati.
+
+## 6. Rollback
+
+Procedura esatta in `~/workspace/goals/betting-record-and-calibration-system/hidden_files/CRON-CONSOLIDATION-20261229/ROLLBACK.md`:
+
+1. Ripristinare body/title/timeout originali degli host dai file in `originals/` via `cron.update` (stessi id).
+2. Riabilitare i 10 job disabilitati (`enabled=true`).
+3. Verificare che `scheduled_per_day` torni a ~340.
+
+Avvertenza dal rollback stesso: il rollback ri-supera la quota 200/giorno; eseguirlo solo se il consolidamento rompe un ciclo critico. Originali integri: SHA256 14/14 OK verificati il 29/12/2026 sera.
+
+## 7. Numeri: verificati vs riportati
+
+**Verificati in questa sessione (read-only, 29/12/2026 ~21:51 CET):**
+quota 200; scheduled_per_day attuale 157,1; available_per_day 42,9; runs_left_now 4; skipped_last_day 36 (10:58:51–12:28:51 CET); 4 host consolidati attivi + dashboard 11:20 attiva; 10 job disabilitati non rimossi; originals SHA256 14/14 OK; host 15m run serali succeeded e run 21:51 in corso; backup 13:00 CET VERIFIED_PUBLISHED/verify PASS/restore PASS in catena evidenze (durate 232,5/13,6/58,1s); backup 21:41 CET VERIFIED_PUBLISHED/verify PASS (220,1s).
+
+**Riportati dal contesto P0 (non ricalcolati qui):**
+340,1 → 155,1 run/giorno; phase12 66/66 fresh; odds EMPTY_EXPECTED; cutoff backup 13:00:26 CET; RPO status 308s; fase critica RPO ~40min/freshness ~90min stale.
+
+## 8. Prossima verifica consigliata
+
+Dopo il reset quota: un giorno intero con `skipped_last_day` senza nuovi skip da quota, host 15m succeeded a cadenza, RPO status entro 20 minuti a ogni ciclo e restore-drill orario PASS. Solo allora valutare upgrade da PARTIAL.
