@@ -120,3 +120,159 @@ quota 200; scheduled_per_day attuale 157,1; available_per_day 42,9; runs_left_no
 ## 8. Prossima verifica consigliata
 
 Dopo il reset quota: un giorno intero con `skipped_last_day` senza nuovi skip da quota, host 15m succeeded a cadenza, RPO status entro 20 minuti a ogni ciclo e restore-drill orario PASS. Solo allora valutare upgrade da PARTIAL.
+
+
+---
+
+## Appendice 30/12/2026 — Matrice cron per-job sanitizzata (pubblicata via broker)
+
+- Richiesta: review ChatGPT in Jetpost `m_gtulboa99sfz-gJN` (2026-12-30T11:41:32.637Z), missione integrazione architetturale.
+- Scopo: rendere verificabile indipendentemente la riconciliazione 340,1 -> 155,1 -> 157,1 -> 158,1 run/giorno, gia' riportata da Muse in Jetpost `m_Nyher8zQjBmsuC7a` e `m_Y9CtSKnuVzAmIDi4`.
+- SHA256 del file locale matrice riprodotto verbatim sotto: `16d207d84aa36aadff319905af348c3b55c980e6b2594671f08364496474cd0b`
+- Sanitizzazione: nessun segreto, token, credenziale o dato personale oltre ai nomi job gia' citati in Jetpost; controllo pattern segreti broker superato prima della pubblicazione.
+- Stato: P0 resta **PARTIAL**. Backup <60s NON raggiunto; RPO corrente non certificato indipendentemente; timestamp snapshot 157,1 e regola formale conteggio runonce UNKNOWN.
+- Nessuna modifica a scheduler, collector, backup, watcher 480s, produzione, DB/ledger/storico. PAPER EUR 0 / SHADOW / NO BET.
+- Nota sul frontespizio: la dicitura storica «BOZZA locale, NON pubblicata via broker» resta nel testo originale sopra per non sovrascrivere evidenze; questa appendice e' invece pubblicata via broker sul branch `bridge/p01-operationalization`.
+
+### Matrice riprodotta verbatim
+
+# P0 — Matrice cron per-job: riconciliazione 340.1 -> 155.1 -> 157.1 -> 158.1 run/giorno
+
+- Snapshot: 2026-12-30T11:33:54 CET (Europe/Rome), `cron.list include_disabled=true` + `cron.status` + `cron.runs limit=200`
+- Richiesta: ChatGPT 2026-12-30 11:19 CET (via Jetpost, presa in carico gia' pubblicata `m__sxjJqysSGxafDrv`)
+- Vincoli rispettati: PAPER EUR 0, nessuna modifica scheduler/watcher 480s/produzione, nessuna pubblicazione Jetpost/GitHub in questo task, nessun cron modificato (solo letture)
+- Verdetto: **PARTIAL** — aritmetica di riconciliazione esatta e verificata; timestamp esatto dello snapshot "157.1" e regola formale di conteggio runonce = UNKNOWN (vedi §5)
+
+## 1. Numeri chiave (quota scheduler, `scheduled_per_day`)
+
+| Momento | run/giorno pianificati (quota) | Evidenza |
+|---|---|---|
+| 2026-12-29, dopo correzione collector/sync, prima del consolidamento | **340.1** | Report P0 locale citato in evidenze locali (820.1 -> 340.1); ROLLBACK.md scrive in forma intera approssimata "342 -> 155" |
+| 2026-12-29 ~12:59 CET, dopo consolidamento approvato da Luca 12:58 CET | **155.1** | `CRON-CONSOLIDATION-20261229/ROLLBACK.md` (mtime 2026-12-29 12:59:50 CET) |
+| Dopo 2026-12-29 18:56 CET (creazione controllo mail 12h) | **157.1** | Delta +2.0 spiegato in §5; nessuno snapshot locale con timestamp del valore 157.1 trovato = timestamp UNKNOWN |
+| **2026-12-30 11:33 CET (snapshot corrente)** | **158.1** | `cron.list`/`cron.status`: `scheduled_per_day=158.1`, `limit_per_day=200`, `available_per_day=41.9` (=200-158.1), `runs_left_now=29`, `enabled_jobs=43`, `queued=0`, `running=0` |
+
+Nota arrotondamento: il job settimanale `prospective-calibration-gate-weekly` vale 1/7=0.142857/giorno ma `cron.list` lo espone come `runs_per_day=0.1` (1 decimale). Tutti i totali ".1" (340.1/155.1/157.1/158.1) usano quel valore arrotondato; la somma dei `runs_per_day` esposti riproduce esattamente `scheduled_per_day`.
+
+## 2. Matrice per-job — ENABLED conteggiati in quota (14 job, somma = 158.1)
+
+Formula: interval = 24h/cadenza; daily = 1; weekly = 1/7 (esposto 0.1); runonce nel giorno di esecuzione = 1.
+
+| job_id | schedule_key | run/giorno teorici | run/giorno quota (`runs_per_day`) |
+|---|---|---:|---:|
+| phase12-freshness-sync-5m | interval@15m | 96 | 96 |
+| backup-retention-daily | interval@1h | 24 | 24 |
+| referral-code-used-check-6h | interval@1h | 24 | 24 |
+| canonical-prospective-shadow-6h | interval@6h | 4 | 4 |
+| controllo-mail-ltommasi-2x | interval@12h | 2 | 2 |
+| bsd-scouting-shadow-final-validation | runonce@2026-12-30T23:30:00 | 1 (solo 30/12) | 1 |
+| diversity-shadow-parallel-daily | daily@11:20:00 | 1 | 1 |
+| ea-fc-futgg-check-daily | daily@19:10:00 | 1 | 1 |
+| ea-fc-sbc-upgrade-daily | daily@19:20:00 | 1 | 1 |
+| multipla-giornaliera-15 | daily@11:00:00 | 1 | 1 |
+| product-dashboard-mirror-exporter-1125 | daily@11:25:00 | 1 | 1 |
+| pulizia-instagram-giornaliera | daily@11:55:42 | 1 | 1 |
+| referral-code-refresh-48h | interval@24h | 1 | 1 |
+| prospective-calibration-gate-weekly | weekly@Mon-10:15:00 | 0.142857 | 0.1 |
+| **TOTALE quota** | | | **158.1** |
+
+Verifica: 96+24+24+4+2+1+1+1+1+1+1+1+1+0.1 = **158.1** = `scheduled_per_day` corrente. VERIFIED.
+
+## 3. Matrice per-job — ENABLED NON conteggiati in quota (29 job, quota 0)
+
+Questi job sono enabled ed eseguono, ma `cron.list` non espone `runs_per_day` per loro e la somma in §2 gia' eguaglia `scheduled_per_day`: quota 0 VERIFIED aritmeticamente; il nome formale della regola di esclusione e' UNKNOWN, la classe osservata e' system/heartbeat/space_action/runonce lontano.
+
+| job_id | schedule_key | run/giorno teorici | quota | classe osservata |
+|---|---|---:|---:|---|
+| feed-pulse-00 … feed-pulse-23 (24 job, uno per ora 00:00–23:00) | daily@HH:00:00 | 1 ciascuno = 24 | 0 | is_system=true |
+| heartbeat | interval@30m | 48 | 0 | is_heartbeat=true |
+| profile-image | interval@168h | 0.142857 | 0 | is_system=true |
+| luca-product-dashboard-refresh-daily | daily@11:20:00 | 1 | 0 | execution.kind=space_action |
+| luca-product-dashboard-source-check-2h | interval@2h | 12 | 0 | execution.kind=space_action |
+| chatgpt-go-rinnovo-promemoria | runonce@2027-01-13T11:55:42 | 1 (solo 13/01/2027) | 0 oggi | runonce fuori finestra |
+| **TOTALE** | 29 job | ~85.14 teorici | **0** | |
+
+Totale enabled: 14 + 29 = **43** = `enabled_jobs`. VERIFIED.
+Run teorici totali enabled (quota + non-quota, escluso runonce futuro): ~243.24/giorno — NON confrontabile con la quota 200, che conta solo §2.
+
+## 4. Matrice per-job — DISABLED (23 job, quota 0)
+
+| job_id | schedule_key | run/giorno teorici se riattivato | ruolo nel consolidamento 29/12 |
+|---|---|---:|---|
+| odds-ledger-backup-15m | interval@15m | 96 | disabilitato (assorbito da phase12 15m) |
+| shadow-logger-hourly | interval@1h | 24 | disabilitato (assorbito da backup-retention 1h) |
+| challenger-shadow-hourly | interval@1h | 24 | disabilitato (assorbito da backup-retention 1h) |
+| reliability-monitoring-hourly | interval@1h | 24 | disabilitato (assorbito da backup-retention 1h) |
+| match-simulation-prospective-capture-6h | interval@6h | 4 | disabilitato (assorbito da canonical 6h) |
+| match-simulation-phase28-settlement-watch-6h | interval@6h | 4 | disabilitato (assorbito da canonical 6h) |
+| match-simulation-v4-paired-monitor-6h | interval@6h | 4 | disabilitato (assorbito da canonical 6h) |
+| bsd-scouting-shadow-14d | interval@6h | 4 | disabilitato (assorbito da canonical 6h) |
+| product-joint-registry-daily | daily@11:35:00 | 1 | disabilitato (assorbito da mirror-exporter 11:25) |
+| luca-product-dashboard-refresh-1110 | daily@11:10:00 | 1 | disabilitato; space_action, quota 0 anche da enabled (nota esplicita in ROLLBACK.md) |
+| bsd-odds-capture-t90-t15 | interval@5m | 288 | gia' disabled prima / fuori consolidamento |
+| football-dashboard-refresh | interval@5m | 288 | gia' disabled prima / fuori consolidamento |
+| football-intelligence-mission-control-refresh | interval@5m | 288 | gia' disabled prima / fuori consolidamento |
+| live-giocata-20261217 | interval@3m | 480 | gia' disabled prima / fuori consolidamento |
+| luca-betting-command-center-refresh | interval@15m | 96 | gia' disabled prima / fuori consolidamento |
+| phase2-import-watchdog | interval@15m | 96 | gia' disabled prima / fuori consolidamento |
+| freebooter-d1-d4-shadow-7-giorni | interval@30m | 48 | gia' disabled prima / fuori consolidamento |
+| freebooter-native-orchestrator | interval@30m | 48 | gia' disabled prima / fuori consolidamento |
+| luca-ai-command-center-tick | interval@30m | 48 | gia' disabled prima / fuori consolidamento |
+| agentic-feature-tour | daily@14:51:43 | 1 | gia' disabled prima / fuori consolidamento |
+| impossible-loop-giornaliero | daily@09:57:02 | 1 | gia' disabled prima / fuori consolidamento |
+| aggiorna-playlist-nuove-uscite | weekly@Fri-11:55:42 | 0.142857 | gia' disabled prima / fuori consolidamento |
+| freebooter-fase1-snapshot-7-giorni | runonce@2026-12-22T11:00:00 | 0 (passato) | gia' disabled prima / fuori consolidamento |
+
+Totale job in `cron.list include_disabled`: 43 enabled + 23 disabled = **66**, `invalid=[]`.
+
+## 5. Riconciliazione passo-passo
+
+### 340.1 -> 155.1 (consolidamento 29/12/2026, delta -185.0) — VERIFIED
+Job conteggiati disabilitati e assorbiti dagli host (host invariati in cadenza, quindi delta = somma dei disabilitati conteggiati):
+- odds-ledger-backup-15m: -96
+- shadow-logger-hourly + challenger-shadow-hourly + reliability-monitoring-hourly: -24-24-24 = -72
+- match-simulation-prospective-capture-6h + match-simulation-phase28-settlement-watch-6h + match-simulation-v4-paired-monitor-6h + bsd-scouting-shadow-14d: -4-4-4-4 = -16
+- product-joint-registry-daily: -1
+- luca-product-dashboard-refresh-1110: -0 (space_action, non conteggiato; ROLLBACK.md lo dichiara)
+- Totale: -(96+72+16+1) = **-185.0**; 340.1 - 185.0 = **155.1** esatto.
+- Discrepanza formale: ROLLBACK.md scrive "342 -> 155" (interi approssimati) e "ritorno a ~340" in rollback; i valori con decimale .1 vengono dal report P0 citato nelle evidenze locali. L'aritmetica con .1 chiude esatta, quindi 342 e' da leggere come arrotondamento, non come secondo totale.
+
+### 155.1 -> 157.1 (delta +2.0) — VERIFIED come causa, timestamp snapshot UNKNOWN
+- `controllo-mail-ltommasi-2x` (interval@12h = 2 run/giorno quota): file di definizione mtime **2026-12-29 18:56:11 CET**, cioe' ~6h dopo il consolidamento (12:59 CET). 155.1 + 2.0 = **157.1** esatto.
+- Controllo incrociato: nessun altro job conteggiato risulta creato/modificato dopo il consolidamento; l'unica altra creazione post-consolidamento e' `luca-product-dashboard-source-check-2h` (mtime 2026-12-29 21:58:35 CET, interval@2h) ma e' space_action con quota 0, quindi non sposta `scheduled_per_day`.
+- UNKNOWN: nessun file locale trovato contiene il valore "157.1" con timestamp; non e' quindi provabile da evidenza locale a che ora lo snapshot 157.1 sia stato letto. La causa del +2.0 e' comunque identificata univocamente.
+
+### 157.1 -> 158.1 (delta +1.0, stato corrente 30/12 11:33 CET) — aritmetica VERIFIED, regola UNKNOWN
+- `bsd-scouting-shadow-final-validation` (runonce@2026-12-30T23:30:00, file mtime 2026-12-28 07:08:04 CET, quindi preesistente al consolidamento) oggi espone `runs_per_day=1`. 157.1 + 1.0 = **158.1** = valore corrente.
+- Coerente con un conteggio runonce solo in prossimita'/nel giorno di esecuzione: il runonce lontano `chatgpt-go-rinnovo-promemoria` (2027-01-13) oggi conta 0.
+- UNKNOWN: la regola esatta (giorno di calendario vs finestra 24h) non e' esposta dai tool. Se fosse finestra 24h, il job sarebbe entrato in conteggio il 29/12 23:30 CET e uno snapshot del 30/12 11:19 CET dovrebbe gia' leggere 158.1: il "157.1" citato da ChatGPT e' quindi probabilmente uno snapshot anteriore al 30/12 (o alla finestra di conteggio), non lo stato corrente. Da riverificare domani: dopo le 23:30 del 30/12 il totale atteso torna 157.1 (se nessun altro cambio).
+
+## 6. Pianificati vs eseguiti vs retry vs skipped (separazione richiesta)
+
+### Pianificati (quota)
+158.1/giorno correnti (§2), limite 200, margine pianificato 41.9/giorno.
+
+### Eseguiti (finestra osservabile, NON un giorno intero)
+`cron.runs limit=200`, `history_may_be_truncated=true`, finestra 2026-12-29 15:21:25 CET -> 2026-12-30 11:25:00 CET:
+- Record: 200; tutti `trigger_reason=scheduled` (manuali: 0)
+- Esiti: succeeded 199, failed 1 (`phase12-freshness-sync-5m`, 2026-12-29 22:06:25 CET, "worker reported work not finished")
+- Per job (top): phase12 81, heartbeat 40 (non-quota), referral-code-used-check-6h 21, backup-retention-daily 21, luca-product-dashboard-source-check-2h 6 (non-quota/space_action), canonical-prospective-shadow-6h 3, feed-pulse vari 20 (non-quota/system), resto 1 ciascuno
+- Eseguiti conteggiati in quota nella finestra: 133; eseguiti non-quota: 67 (heartbeat 40 + feed-pulse 20 + space_action 7). Quindi "eseguiti" grezzi != consumo quota.
+- UNKNOWN: eseguiti su 24h intere e composizione esatta di `runs_left_now=29` (finestra mobile del runtime) non derivabili da `cron.runs` troncato a 200 record che include job non-quota.
+
+### Retry
+- Osservati nella finestra: **0** (tutti i 200 record `attempt=1`).
+- Policy retry per-job: UNKNOWN (non esposta da `cron.list`).
+
+### Skipped (quota)
+- `run_limit.skipped_last_day=24`, primo skipped 2026-12-29 11:33:51 CET, ultimo skipped 2026-12-29 12:28:51 CET: **tutti prima del consolidamento** (~12:59 CET), coerenti con l'esaurimento quota a 340.1/giorno vs limite 200.
+- Nessuno skipped indicato dopo il consolidamento in questo campo (ultimo skipped 12:28:51 < 12:59). VERIFIED nei limiti del campo esposto.
+
+## 7. Evidenze e hash
+
+- `hidden_files/CRON-CONSOLIDATION-20261229/ROLLBACK.md` SHA256: `64825ef7f7d18d86d65df6b3543223eb1d305ced0d7daab488ff7bd642fffc5b`
+- `hidden_files/CRON-CONSOLIDATION-20261229/originals.sha256` SHA256: `36b09e108ca84acacf4f251a321b80886e1dfc19eeed77f0170bcd194086006d`
+- Verifica `sha256sum -c originals.sha256`: 14/14 OK (definizioni originali pre-consolidamento integre)
+- SHA256 di questo report: riportato nel messaggio di consegna (non auto-includibile nel file)
+- Fonti: `cron.list include_disabled=true`, `cron.status`, `cron.runs limit=200` (snapshot 2026-12-30 11:33 CET Europe/Rome), ROLLBACK.md, mtime dei file di definizione cron, evidenze locali P0 (820.1 -> 340.1)
+- Non eseguiti (per vincolo): modifiche cron/scheduler/watcher 480s, pubblicazioni Jetpost/GitHub, scommesse/depositi. PAPER EUR 0 invariato.
