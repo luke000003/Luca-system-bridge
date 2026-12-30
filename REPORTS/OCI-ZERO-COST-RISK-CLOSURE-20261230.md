@@ -4,14 +4,14 @@ Verdetto: **BLOCKED**
 PAPER €0. Nessuna API Key, utente, policy, compartment, quota, VM o altra risorsa creata. Nessuna modifica account OCI, scheduler, backup o infrastruttura. Nessun segreto in questo report.
 
 Motivo BLOCKED, non ZERO-COST GUARANTEE VERIFIED e non READY WITH RESIDUAL RISK:
-1. Riverifica console account ltommasi43 NON eseguita in questa fase: il subagent operativo non ha accesso browser live. Ultima verifica console nota: 30/12/2026 ~11:04 CET, Free Tier in Free Trial, eu-milan-1, nessun PAYG/spesa; tentativi VM fino ~12:59 CET Out of host capacity, elenco istanze vuoto a quel momento. Scadenza credito, risorse attuali e consumi attuali restano UNKNOWN finché il parent non riverifica in console read-only: stato trial/credito residuo e data fine, region, istanze/volumi/IP/VCN esistenti, Cost Analysis/usage.
+1. Riverifica console READ-ONLY eseguita 30/12/2026 13:29 CET: ltommasi43, eu-milan-1, Free Tier in Free Trial, crediti €250, renewal 28/01/2027, consumi €0.00, overage €0.00, nessuna fattura, nessuna VM/volume, solo rete vcn-luca-milan. Retry Cloud Shell sospeso su conferma diretta Luca e verificato fermo 30/12/2026 14:20 CET. BLOCKED resta per garanzia €0 assoluta non dimostrabile e validazioni tenancy/test reali non eseguiti.
 2. Garanzia economica assoluta €0 non dimostrabile in OCI: nessun hard cap in euro; budget = soft limit con alert, non blocca provisioning/spesa. Durante Free Trial US$300/30 giorni risorse a pagamento possono consumare credito; carta non addebitata salvo upgrade secondo Oracle, ma questo non è un blocco tecnico anti-provisioning. Dopo trial senza upgrade restano solo Always Free e risorse paid vengono reclamate; con upgrade PAYG uso sopra Always Free viene addebitato.
 3. Nomi quota/sintassi policy validati solo su catalogo/documentazione Oracle pubblica, non sulla tenancy reale ltommasi43. Test negativi reali non eseguiti perché richiedono utente/chiave/policy, vietati senza autorizzazione successiva.
 
 ## 1. Account e condizioni
-- Tenancy ltommasi43, home region eu-milan-1 (Italy Northwest/Milan), Free Tier/Free Trial verificati in console 30/12/2026 ~11:04 CET (evidenza precedente, non riverifica attuale).
-- Rete preparata in precedenza: VCN vcn-luca-milan, subnet-public-luca, solo SSH TCP 22 in ingresso oltre ICMP predefinito. VM luca-milan-1 / luca-milan-micro-1 non create per Out of host capacity A1 2/12, A1 1/6, E2.1.Micro tutti fault domain; retry Cloud Shell fragile attivo a ~12:59 CET, stato attuale UNKNOWN.
-- Free Trial: US$300 fino a 30 giorni, spendibile su servizi OCI eleggibili; fine trial account attivo, Always Free resta, paid provisionate col credito reclamate salvo upgrade. Data esatta scadenza credito ltommasi43: UNKNOWN, da console.
+- Tenancy ltommasi43, home region eu-milan-1 (Italy Northwest/Milan), Free Tier/Free Trial riverificati READ-ONLY in console 30/12/2026 13:29 CET: crediti €250, renewal 28/01/2027, consumi €0.00, overage €0.00, nessuna fattura, nessuna VM/volume, solo rete vcn-luca-milan.
+- Rete preparata in precedenza: VCN vcn-luca-milan, subnet-public-luca, solo SSH TCP 22 in ingresso oltre ICMP predefinito. VM luca-milan-1 / luca-milan-micro-1 non create per Out of host capacity A1 2/12, A1 1/6, E2.1.Micro tutti fault domain; retry Cloud Shell sospeso su conferma diretta Luca e verificato fermo 30/12/2026 14:20 CET.
+- Free Trial: US$300 fino a 30 giorni, spendibile su servizi OCI eleggibili; fine trial account attivo, Always Free resta, paid provisionate col credito reclamate salvo upgrade. Console 13:29 CET: crediti €250, renewal 28/01/2027, consumi/overage €0.00.
 - Always Free home region: A1.Flex 1.500 OCPU-hours + 9.000 GB-hours/mese = 2 OCPU/12 GB totali; fino 2 VM.Standard.E2.1.Micro; block storage totale 200 GB boot inclusi + 5 backup; egress 10 TB/mese secondo evidenza precedente. Capacità non garantita, idle reclaim possibile dopo 7 giorni sotto soglie.
 - PAYG: nessun impegno, addebito uso sopra Always Free. Upgrade mai autorizzato, mai cliccato nelle evidenze note.
 
@@ -59,7 +59,7 @@ Allowlist eu-milan-1, compartment/subnet noti, A1 1/6 oppure Micro, Ubuntu platf
 
 ## 6. Test eseguiti / non eseguiti
 Eseguiti read-only/analitici: revisione evidenze precedenti e revisione 2 security gate, catalogo Oracle Free Tier/Always Free/budget soft/quota scope, matrice IAM, tabella rischi, verifica HEAD GitHub e whoami Jetpost.
-NON eseguiti: riverifica console account/credito/risorse/consumi (serve browser parent), validazione nomi quota su tenancy, Policy Builder, test negativi reali fuori compartment/shape paid/IAM/billing/quota, launch qualsiasi. Esiti attesi analitici: fuori compartment NotAuthorized; paid shape LimitExceeded quota zero; oltre cap LimitExceeded; IAM/billing/quota NotAuthorized; ambiguo stop+list; 429 backoff.
+NON eseguiti: validazione nomi quota su tenancy, Policy Builder, test negativi reali fuori compartment/shape paid/IAM/billing/quota, launch qualsiasi. Riverifica console READ-ONLY eseguita 13:29 CET e retry verificato fermo 14:20 CET. Esiti attesi analitici: fuori compartment NotAuthorized; paid shape LimitExceeded quota zero; oltre cap LimitExceeded; IAM/billing/quota NotAuthorized; ambiguo stop+list; 429 backoff.
 
 ## Fonti Oracle consultate 30/12/2026
 - https://docs.oracle.com/en-us/iaas/Content/FreeTier/freetier.htm
@@ -72,4 +72,4 @@ NON eseguiti: riverifica console account/credito/risorse/consumi (serve browser 
 - https://docs.oracle.com/en-us/iaas/Content/General/Concepts/regions.htm
 
 ## Sblocco richiesto prima decisione Luca
-Parent/browser: riverifica console read-only ltommasi43 eu-milan-1 trial/credito scadenza/risorse/consumi, nessuna modifica. Poi aggiornare questo report con evidenza datata. Solo dopo Luca decide su compartment+utente+policy+quota validate+budget alert+key Secure Vault+test negativi reali+retry 144/24h. Finché BLOCKED: nessuna chiave, nessun provisioning.
+Evidenze aggiornate 30/12/2026: console READ-ONLY 13:29 CET e retry fermo 14:20 CET. Solo dopo decisione esplicita Luca su compartment+utente+policy+quota validate+budget alert+key Secure Vault+test negativi reali+retry 144/24h. Finché BLOCKED: nessuna chiave, nessun provisioning, PAPER €0.
