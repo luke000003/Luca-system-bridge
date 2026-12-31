@@ -3,12 +3,12 @@
 - Status: PROPOSED
 - Mode: supervised Freebuff session only (no headless, no automation)
 - Owner: Freebuff (supervised), dispatched by Muse packet
-- Version: 1.0 — 2026-12-31
+- Version: 2.0 — 2026-12-31
 
 ## Purpose
 
-Implement or modify a bounded Python change from a Muse packet, keeping the diff small
-and the test suite green.
+Implement or modify a bounded Python change from a Muse packet, keeping the diff small,
+the diagnosis explicit and the test suite green.
 
 ## When to use
 
@@ -20,9 +20,16 @@ anything outside the worktree, or a change larger than the budget (split it).
 
 ## Inputs (from the Muse packet)
 
-- mission_id, base_commit, worktree, allowed_paths, test_command
+- mission_id, base_commit, worktree, allowed_paths, test_command, regression_command
 - objective and acceptance criteria written as observable checks
-- rollback_ref
+- failure_repro for bug work; rollback_ref; dependency_policy
+
+## Diagnosis
+
+1. Reproduce first: run failure_repro or the failing test on base_commit.
+2. Record expected, actual, exact command, exit code and failing test names.
+3. Name the root cause in one sentence with file:line evidence.
+4. Not reproducible: BLOCKED, no edit.
 
 ## Procedure
 
@@ -31,12 +38,28 @@ anything outside the worktree, or a change larger than the budget (split it).
    Muse to split the packet.
 3. Write the smallest change that satisfies the acceptance checks. No drive-by edits,
    no reformatting, no new dependency, no new file unless the packet lists it.
-4. Run the exact test_command from the packet. Capture the full output.
-5. Run the repository's existing tests that cover the touched files.
+4. Run the regression test that failed before (red) and the exact test_command (green).
+5. Run regression_command and the repository tests that cover the touched files.
 6. If a test fails and the cause is in the change, fix and rerun. After 2 failed
    attempts, stop and mark BLOCKED.
-7. Write the patch, the test result, the SHA-256 manifest and the report in the format
-   in SKILLS/README.md.
+7. Write patch, result, SHA-256 manifest and report in the v2 format (SKILLS/README.md).
+
+## Regression tests
+
+- Bug work: one regression test fails before the fix and passes after.
+- Existing tests covering touched files must still pass; none removed or skipped.
+- Two consecutive runs give the same result.
+
+## Dependencies
+
+- Zero new dependencies, no version bump, no lockfile change.
+- If a dependency seems needed: do not add it; write BLOCKED with package and version.
+- Record python, git versions and exact test runner command in the report.
+
+## Minimal diff
+
+- One purpose per patch: fix or restructure, never both.
+- At most 3 files and 150 changed lines; files subset of allowed_paths.
 
 ## Forbidden
 
@@ -63,8 +86,10 @@ anything outside the worktree, or a change larger than the budget (split it).
 ## Acceptance tests (PASS/FAIL)
 
 - PASS: test_command exits 0 with 0 failures and 0 errors.
-- PASS: existing related tests still pass.
+- PASS: regression_command passes; the regression test failed before and passes after.
+- PASS: existing related tests still pass; two runs identical.
 - PASS: diff within budget (≤3 files, ≤150 changed lines), files subset of allowed_paths.
+- PASS: no new dependency in diff; no lockfile change.
 - PASS: SHA-256 in evidence recomputes from delivered files.
 - PASS: no forbidden path or secret pattern in the diff.
 - Any FAIL: state FAILED or BLOCKED. Never soften the state.
@@ -77,7 +102,13 @@ anything outside the worktree, or a change larger than the budget (split it).
 
 ## Evidence
 
-- base_commit, worktree path and branch
-- exact test_command and its output summary
+- base_commit, worktree path and branch, tool versions, UTC date
+- exact test_command and regression_command with output summary
 - patch SHA-256, test result SHA-256
 - rollback verified: yes/no
+
+## Reproducible report
+
+Header and fields as in SKILLS/README.md v2: mission_id, skill, version 2.0,
+base_commit, branch, date UTC, tool versions, commands as argv, exit codes, counts,
+changed files and lines, SHA-256 list, rollback verified.

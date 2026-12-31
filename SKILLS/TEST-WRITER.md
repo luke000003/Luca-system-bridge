@@ -3,12 +3,13 @@
 - Status: PROPOSED
 - Mode: supervised Freebuff session only (no headless, no automation)
 - Owner: Freebuff (supervised), dispatched by Muse packet
-- Version: 1.0 — 2026-12-31
+- Version: 2.0 — 2026-12-31
 
 ## Purpose
 
 Write deterministic tests that prove a packet's acceptance criteria, using synthetic
-fixtures only, and prove the tests actually fail when the behavior breaks.
+fixtures only, and prove the tests actually fail when the behavior breaks. Includes a
+regression test for each fixed defect.
 
 ## When to use
 
@@ -21,9 +22,15 @@ football probability or odds logic.
 
 ## Inputs (from the Muse packet)
 
-- mission_id, base_commit, worktree, allowed_paths, test_command, rollback_ref
-- acceptance criteria as checkable statements
-- target module paths and existing test layout
+- mission_id, base_commit, worktree, allowed_paths, test_command, regression_command
+- acceptance criteria as checkable statements, failure_repro for bugs
+- target module paths and existing test layout; rollback_ref
+
+## Diagnosis
+
+1. Reproduce the defect or gap on base_commit with the packet command.
+2. Record which criterion has no test today and which test fails today.
+3. Record the coverage map: criterion to test name. Any criterion without a test is a gap.
 
 ## Procedure
 
@@ -35,8 +42,25 @@ football probability or odds logic.
    stub, reverted before delivery) and record that they fail for the right reason.
 5. Green check: run the tests on the unchanged code and record the result. If a new test
    fails on the correct code, fix the test, not the code.
-6. Run the exact test_command from the packet and capture output.
+6. Run the exact test_command and regression_command from the packet and capture output.
 7. Write patch, result, SHA-256 manifest and report.
+
+## Regression tests
+
+- Bug work: include one regression test reproducing the defect; it must fail before the fix.
+- Existing tests must stay: none removed, renamed away or skipped.
+- Determinism: two runs identical; no clock, no random without seed, no ordering assumption.
+
+## Dependencies
+
+- Use the standard library and the project's existing test runner only.
+- No new test dependency, no plugin, no network mock library install: ask Luca via BLOCKED.
+- Record python, git versions and runner command.
+
+## Minimal diff
+
+- Tests only unless the packet says otherwise. No production code edit to force a pass.
+- At most 3 files and 150 changed lines; files subset of allowed_paths.
 
 ## Forbidden
 
@@ -65,7 +89,9 @@ football probability or odds logic.
 - PASS: new tests are deterministic: two consecutive runs give the same result.
 - PASS: red check fails on the broken copy for the expected assertion.
 - PASS: green check and test_command exit 0 with 0 failures and 0 errors.
+- PASS: regression_command passes; regression test failed before and passes after.
 - PASS: tests use memory-only synthetic fixtures; no forbidden pattern in diff.
+- PASS: no new dependency; SHA-256 recomputes.
 - Any FAIL: FAILED or BLOCKED.
 
 ## Rollback
@@ -76,6 +102,13 @@ football probability or odds logic.
 
 ## Evidence
 
-- base_commit, test_command, red and green outputs (counts and failing names)
+- base_commit, tool versions, UTC date, test_command and regression_command
+- red and green outputs (counts and failing names)
 - patch SHA-256, result SHA-256
 - rollback verified: yes/no
+
+## Reproducible report
+
+Header and fields as in SKILLS/README.md v2: mission_id, skill, version 2.0,
+base_commit, branch, date UTC, tool versions, commands as argv, exit codes, counts,
+changed files and lines, SHA-256 list, rollback verified.
